@@ -6,107 +6,76 @@
 <meta name="theme-color" content="#14532d">
 <title>Yumnela Voice API Tester</title>
 <style>
-:root{font-family:system-ui,-apple-system,"Noto Sans Bengali",Arial,sans-serif;color:#172033;background:#f1f5f9}
-*{box-sizing:border-box}body{margin:0;padding:20px}main{max-width:680px;margin:20px auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px;box-shadow:0 12px 35px #0f172a12}
-h1{margin:0;color:#166534;font-size:25px}p{color:#64748b;line-height:1.6}.hint{background:#fff7ed;color:#9a3412;padding:12px;border-radius:10px;font-size:14px}
-label{display:block;font-weight:700;margin:16px 0 7px}input,select{display:block;width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:white}
-button{display:block;width:100%;padding:14px;margin:10px 0;border:0;border-radius:10px;background:#166534;color:#fff;font:700 16px inherit;cursor:pointer;min-height:48px}
-button.blue{background:#1d4ed8}button.gray{background:#334155}button:disabled{opacity:.55;cursor:wait}
-#result{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;color:#d1fae5;padding:15px;border-radius:12px;min-height:100px;margin-top:15px;font:13px/1.5 ui-monospace,monospace}
-small{color:#64748b}.status{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:14px}
-.dot{width:9px;height:9px;border-radius:50%;background:#94a3b8}.dot.ok{background:#16a34a}
+*{box-sizing:border-box}body{margin:0;padding:16px;background:#f1f5f9;color:#172033;font-family:system-ui,"Noto Sans Bengali",Arial,sans-serif}
+main{max-width:680px;margin:18px auto;background:white;padding:22px;border-radius:16px;box-shadow:0 8px 28px #0f172a12}
+h1{color:#166534;font-size:24px}p{color:#64748b;line-height:1.5}.note{background:#fff7ed;padding:12px;border-radius:10px;color:#9a3412;font-size:14px}
+label{display:block;font-weight:700;margin:15px 0 7px}input,select{width:100%;padding:13px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:#fff}
+button{width:100%;padding:14px;margin:9px 0;border:0;border-radius:9px;background:#166534;color:white;font-size:16px;font-weight:700;min-height:50px}
+button.blue{background:#1d4ed8}button.gray{background:#334155}button:disabled{opacity:.55}
+#result{white-space:pre-wrap;overflow-wrap:anywhere;background:#0f172a;color:#d1fae5;padding:14px;border-radius:10px;min-height:100px;margin-top:14px;font:13px/1.5 monospace}
+#tapstatus{font-weight:700;color:#166534;min-height:24px}
 </style>
 </head>
 <body>
 <main>
 <h1>Yumnela Voice API Tester</h1>
-<p>Cloudflare Voice API পরীক্ষা ও Voice Profile পরিচালনার জন্য।</p>
-<div class="hint">নিরাপত্তা: API Key কাউকে দেবেন না। এই ওয়েবপেজে Key দিলে এটি আপনার ব্রাউজার থেকে API-তে পাঠানো হয়। পাবলিক ওয়েবসাইটে ব্যক্তিগত Secret ব্যবহার না করাই নিরাপদ।</div>
-
+<p>Yumnela Voice API পরীক্ষা ও Voice Profile পরিচালনা।</p>
+<div class="note">API Key গোপন রাখুন। পাবলিক ওয়েবসাইটে ব্যক্তিগত Secret ব্যবহার করলে সেটি ব্রাউজার থেকে দেখা সম্ভব।</div>
 <label for="apiKey">API Key</label>
-<input id="apiKey" type="password" placeholder="YUMNELA_API_KEY Secret-এর ভেতরের value" autocomplete="off">
-
-<button id="health" class="gray" type="button">১. Server Test</button>
-<div class="status"><span id="dot" class="dot"></span><span id="healthText">সার্ভারের অবস্থা এখনো পরীক্ষা করা হয়নি</span></div>
-
-<button id="list" type="button">২. Voice List</button>
-
+<input id="apiKey" type="password" placeholder="YUMNELA_API_KEY Secret-এর value" autocomplete="off">
+<button class="gray" type="button" onclick="testServer()">১. Server Test</button>
+<button type="button" onclick="listVoices()">২. Voice List</button>
 <label for="voiceName">নতুন Voice Profile-এর নাম</label>
 <input id="voiceName" placeholder="যেমন: My Bengali Voice">
 <label for="language">Language</label>
 <select id="language"><option value="bn">Bengali (bn)</option><option value="en">English (en)</option></select>
 <label for="description">Description (ঐচ্ছিক)</label>
 <input id="description" placeholder="সংক্ষিপ্ত বিবরণ">
-<button id="create" class="blue" type="button">৩. Create Voice Profile</button>
-
+<button class="blue" type="button" onclick="createVoice()">৩. Create Voice Profile</button>
 <label for="voiceId">Voice ID</label>
 <input id="voiceId" placeholder="yumnela_...">
-<button id="find" class="gray" type="button">৪. Find Voice by ID</button>
-
+<button class="gray" type="button" onclick="findVoice()">৪. Find Voice by ID</button>
+<div id="tapstatus">পেজ প্রস্তুত। যেকোনো বাটনে চাপ দিলে এখানে প্রতিক্রিয়া দেখাবে।</div>
 <div id="result" role="status" aria-live="polite">ফলাফল এখানে দেখা যাবে।</div>
 </main>
 <script>
-(function () {
-"use strict";
-const API = "https://yumnela-voice-api.muminalmujaahid.workers.dev";
-const el = id => document.getElementById(id);
-const result = el("result");
-function show(value) {
-  result.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
-}
-function getKey() { return el("apiKey").value.trim(); }
-
-async function callApi(path, options) {
-  const button = options.button;
-  button.disabled = true;
-  show("অনুরোধ পাঠানো হচ্ছে...");
-  try {
-    const headers = Object.assign({}, options.headers || {});
-    if (options.auth !== false) {
-      const key = getKey();
-      if (!key) { show("আগে API Key লিখুন।"); return null; }
-      headers.Authorization = "Bearer " + key;
-    }
-    if (options.body) headers["Content-Type"] = "application/json";
-    const response = await fetch(API + path, {
-      method: options.method || "GET",
-      headers,
-      body: options.body ? JSON.stringify(options.body) : undefined
-    });
-    let data;
-    try { data = await response.json(); }
-    catch (_) { data = {success:false,error:"সার্ভার JSON উত্তর দেয়নি"}; }
-    show({http_status: response.status, ...data});
-    if (data.voice && data.voice.voice_id) el("voiceId").value = data.voice.voice_id;
-    return data;
-  } catch (error) {
-    show("Request ব্যর্থ হয়েছে: " + error.message + "\nইন্টারনেট সংযোগ ও Worker URL পরীক্ষা করুন।");
-    return null;
-  } finally {
-    button.disabled = false;
+const API_URL = "https://yumnela-voice-api.muminalmujaahid.workers.dev";
+function statusText(t){document.getElementById("tapstatus").textContent=t;}
+function showResult(v){document.getElementById("result").textContent=typeof v==="string"?v:JSON.stringify(v,null,2);}
+function key(){return document.getElementById("apiKey").value.trim();}
+async function requestApi(path, opts={}){
+  statusText("বাটন কাজ করছে — অনুরোধ পাঠানো হচ্ছে...");
+  showResult("অনুরোধ পাঠানো হচ্ছে...");
+  const headers={};
+  if(opts.auth!==false){
+    if(!key()){showResult("এই কাজের জন্য API Key প্রয়োজন।");statusText("বাটন কাজ করছে। API Key দেওয়া হয়নি।");return;}
+    headers.Authorization="Bearer "+key();
+  }
+  if(opts.body) headers["Content-Type"]="application/json";
+  try{
+    const res=await fetch(API_URL+path,{method:opts.method||"GET",headers,body:opts.body?JSON.stringify(opts.body):undefined});
+    const raw=await res.text();let data;
+    try{data=JSON.parse(raw);}catch(e){data={response:raw};}
+    showResult({http_status:res.status,...(typeof data==="object"&&data!==null?data:{data})});
+    statusText("অনুরোধ সম্পন্ন।");
+    if(data && data.voice && data.voice.voice_id) document.getElementById("voiceId").value=data.voice.voice_id;
+  }catch(e){
+    showResult("সংযোগ ব্যর্থ: "+e.message+"\nবাটন কাজ করছে, কিন্তু ব্রাউজার থেকে API-তে সংযোগ হয়নি।");
+    statusText("বাটন কাজ করছে; API সংযোগে সমস্যা হয়েছে।");
   }
 }
-
-el("health").addEventListener("click", function () {
-  callApi("/health", {button:this, auth:false});
-});
-el("list").addEventListener("click", function () {
-  callApi("/voices", {button:this});
-});
-el("create").addEventListener("click", function () {
-  const name = el("voiceName").value.trim();
-  if (!name) { show("Voice Profile-এর নাম লিখুন।"); return; }
-  callApi("/voices", {
-    button:this, method:"POST",
-    body:{name:name, language:el("language").value, description:el("description").value.trim()}
-  });
-});
-el("find").addEventListener("click", function () {
-  const id = el("voiceId").value.trim();
-  if (!id) { show("Voice ID লিখুন।"); return; }
-  callApi("/voices/" + encodeURIComponent(id), {button:this});
-});
-})();
+function testServer(){requestApi("/health",{auth:false});}
+function listVoices(){requestApi("/voices");}
+function createVoice(){
+  const name=document.getElementById("voiceName").value.trim();
+  if(!name){statusText("বাটন কাজ করছে। আগে Voice Profile-এর নাম লিখুন।");showResult("Voice Profile-এর নাম লিখুন।");return;}
+  requestApi("/voices",{method:"POST",body:{name,language:document.getElementById("language").value,description:document.getElementById("description").value.trim()}});
+}
+function findVoice(){
+  const id=document.getElementById("voiceId").value.trim();
+  if(!id){statusText("বাটন কাজ করছে। আগে Voice ID লিখুন।");showResult("Voice ID লিখুন।");return;}
+  requestApi("/voices/"+encodeURIComponent(id));
+}
 </script>
 </body>
 </html>
